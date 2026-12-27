@@ -121,7 +121,7 @@ function drawNav() {
   const nav = $('#nav'), y = nav.scrollTop, f = nav.contains(document.activeElement) ? document.activeElement.id : '';
   nav.innerHTML = `<button class="top" id="navtop" data-act="navtoggle" aria-expanded="${!slim}" aria-label="${slim ? 'Vis fanenavne' : 'Skjul fanenavne'}"><svg class="raven" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 15 14 7l9 1 6 5-7 1-2 7-7 6 1-7-7 3 3-7z"/><circle cx="21" cy="11" r="1.3"/></svg><span>Hugin</span></button>` + NAVG.map(([g, t], i) => {
     const shut = NP.fold[g] && !slim;
-    return `<button class="gh" id="navg${i}" data-act="navfold" data-id="${g}" aria-expanded="${!shut}" ${slim ? 'tabindex="-1" aria-hidden="true"' : ''}><span>${g}</span>${ic('h')}</button>` + (shut ? '' : t.map(k => tab(k, names[k], ic(k))).join('') + (k => k ? kids('').map(x => tab('mappe-' + x.id, x.name, areaCls(x.area) ? `<span class="dot ${x.area}" aria-hidden="true"></span>` : ic('filer'))).join('') + `<button class="add" data-act="new" data-k="folder">${ic('plus')}<span>Ny mappe</span></button>` : '')(t[0] === 'filer'));
+    return `<div class="grp"><button class="gh" id="navg${i}" data-act="navfold" data-id="${g}" aria-expanded="${!shut}" ${slim ? 'tabindex="-1" aria-hidden="true"' : ''}><span>${g}</span>${ic('h')}</button>` + (shut ? '' : t.map(k => tab(k, names[k], ic(k))).join('') + (k => k ? kids('').map(x => tab('mappe-' + x.id, x.name, areaCls(x.area) ? `<span class="dot ${x.area}" aria-hidden="true"></span>` : ic('filer'))).join('') + `<button class="add" data-act="new" data-k="folder">${ic('plus')}<span>Ny mappe</span></button>` : '')(t[0] === 'filer')) + '</div>';
   }).join('');
   nav.scrollTop = y; if (f) document.getElementById(f)?.focus({ preventScroll: true });
 }
