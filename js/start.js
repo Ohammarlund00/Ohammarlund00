@@ -10,30 +10,30 @@ document.addEventListener('keydown', e => {
   if (e.target.matches?.('path[data-act]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); Act[e.target.dataset.act](e.target, e); }
   if (e.key === 'Escape' && !$('#dlg').open && !$('#chat').hidden) Act.chatclose();
 });
-$('#dlg').addEventListener('close', () => { D = null; });
+$('#dlg').addEventListener('close', () => { if (!$('#dlg').open) D = null; });
 const tipAt = e => { const b = e.target.closest?.('[data-tip]'), t = $('#tip'); t.hidden = !b; if (!b) return; t.textContent = b.dataset.tip; const r = e.type === 'focusin' ? b.getBoundingClientRect() : null, x = r ? r.left : e.clientX, y = r ? r.top : e.clientY; t.style.left = Math.max(8, Math.min(x + 12, innerWidth - t.offsetWidth - 8)) + 'px'; t.style.top = Math.max(8, y - t.offsetHeight - 10) + 'px'; };
 document.addEventListener('pointermove', tipAt); document.addEventListener('focusin', tipAt); document.addEventListener('pointerdown', tipAt);
-addEventListener('hashchange', () => U.ready && route()); addEventListener('pagehide', () => saveEditor());
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveEditor(); else if (U.ready) later(); });
+addEventListener('hashchange', () => U.ready && route());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && U.ready) later(); });
 let lastDay = today();
-setInterval(() => { if (lastDay !== today()) { lastDay = today(); U.calDay = lastDay; loadGarmin(); } if (U.view === 'hjem' && !document.hidden && U.ready && !$('#dlg').open) render(); }, 30000);
+setInterval(() => { if (lastDay !== today()) { lastDay = today(); reloadGarmin(); } }, 30000);
 
 async function start(prev) {
   $('#src').innerHTML = ic('kilder'); drawNav(); await connect(); U.ready = true;
-  if (prev?.u) for (const k of ['calMode', 'calDay', 'week', 'taskArea', 'hide']) if (prev.u[k] !== undefined) U[k] = prev.u[k];
+  if (prev?.u) U.sport = prev.u.sport || '';
   if (prev?.chat) chat = prev.chat.filter(m => !m.w);
   route();
   if (prev?.cmd) $('#cmd').value = prev.cmd;
   if (prev?.q) $('#chatq').value = prev.q;
   if (prev?.open) openChat();
-  if (prev?.d && Forms[prev.d.kind] && prev.d.kind !== 'block' && (!prev.d.id || !Forms[prev.d.kind].col || S[Forms[prev.d.kind].col].has(prev.d.id))) try { openForm(prev.d.kind, prev.d.id, prev.d.ctx, prev.d.vals); } catch { closeDlg(); }
+  if (prev?.d && Forms[prev.d.kind] && (!prev.d.id || !Forms[prev.d.kind].col || S[Forms[prev.d.kind].col].has(prev.d.id))) try { openForm(prev.d.kind, prev.d.id, prev.d.ctx, prev.d.vals); } catch { closeDlg(); }
 }
 {
   const c = window.claude, hot = c?.hot, use = n => { try { return Promise.resolve(c?.use?.(n)).catch(() => null); } catch { return Promise.resolve(null); } };
-  hot?.snapshot?.(() => { saveEditor(); return { u: { calMode: U.calMode, calDay: U.calDay, week: U.week, taskArea: U.taskArea, hide: U.hide }, chat: chat.slice(-30), cmd: $('#cmd').value, q: $('#chatq').value, open: !$('#chat').hidden, d: D && { ...D, vals: $('#dform') ? formVals() : null } }; });
+  hot?.snapshot?.(() => { return { u: { sport: U.sport }, chat: chat.slice(-30), cmd: $('#cmd').value, q: $('#chatq').value, open: !$('#chat').hidden, d: D && { ...D, vals: $('#dform') ? formVals() : null } }; });
   hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
-  use('mcp').then(m => { mcp = m; if (m) { loadGarmin(); if (U.ready) later(); } });
-  use('assets').then(a => assets = a); use('sample').then(s => ask = s);
+  use('mcp').then(m => { mcp = m; if (U.ready) later(); });
+  use('sample').then(s => ask = s);
   use('tts').then(t => { tts = t; $('#say').hidden = !t; });
   use('dictation').then(d => { dict = d; if (!d) return; $('#mic').hidden = false; let base = ''; d.onPartial(({ text }) => $('#cmd').value = base + text); d.onFinal(({ text }) => { base += text + ' '; $('#cmd').value = base; }); d.onState(({ state }) => { const on = state === 'listening'; $('#mic').classList.toggle('on', on); if (on) base = ''; else if (base.trim()) { const q = base.trim(); base = ''; clearCmd(); voice = !!tts; $('#say').classList.toggle('on', voice); talk(q); } }); });
 }

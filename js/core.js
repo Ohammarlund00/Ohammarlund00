@@ -3,16 +3,14 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghijklmnopqrstuvwxyz234567'[b & 31]).join('');
 const IC = {
+  plan: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5', pas: 'M4 6h.01M4 12h.01M4 18h.01M8 6h12M8 12h12M8 18h12', udvikling: 'M4 19h16M5 15l5-5 4 3 6-7M16 6h4v4', rekorder: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8',
+  puls: 'M12 20C5 15 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1c0 3.500-2 6.500-9 11.500z', parathed: 'M4 17a8 8 0 1 1 16 0M12 17l4-6', belastning: 'M5 20V10M12 20V4M19 20v-7', sovn: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z',
   hjem: 'M12 3a9 9 0 1 0 9 9M12 7v5l3 2M17 3l4 0 0 4', kalender: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5', opgaver: 'M4 6l2 2 3-4M4 14l2 2 3-4M13 6h7M13 14h7M13 20h7',
   filer: 'M3 6h7l2 3h9v10H3z', maal: 'M5 21V4M5 4h13l-3 4 3 4H5', traening: 'M2 12h4l3-8 5 16 3-8h5', mad: 'M6 3v7a2 2 0 0 0 4 0V3M8 12v9M17 3c-3 2-3 8 0 9v9M17 3v9',
   side: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6 6 18', ok: 'M5 12l5 5 9-11', send: 'M5 12h14M13 6l6 6-6 6', mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M6 11a6 6 0 0 0 12 0M12 17v4',
   v: 'M14 6l-6 6 6 6', h: 'M10 6l6 6-6 6', kilder: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', slet: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', ret: 'M4 20l1-5L16 4l4 4L9 19z', greb: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01', lyd: 'M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6', fil: 'M20 11l-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7', kurv: 'M3 5h3l2 11h10l2-8H7M9 20h.01M17 20h.01'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
-const AREAS = [['arbejde', 'Arbejde'], ['fritid', 'Fritid'], ['sport', 'Sport'], ['mad', 'Mad']];
-const areaName = a => (AREAS.find(x => x[0] === a) || [, 'Andet'])[1];
-const areaCls = a => AREAS.some(x => x[0] === a) ? a : '';
-const areaOpts = AREAS;
 
 // --- datoer (altid lokal tid) ---
 const p2 = n => String(n).padStart(2, '0');
@@ -30,16 +28,16 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const weekNo = s => { const t = day(add(monday(s), 3)); const j = new Date(t.getFullYear(), 0, 4); return 1 + Math.round((t - day(add(monday(ymd(j)), 3))) / 6048e5); };
 const when = s => { const n = diff(today(), s); return n === 0 ? 'I dag' : n === 1 ? 'I morgen' : n === -1 ? 'I går' : n > 1 && n < 7 ? cap(fmt(s, { weekday: 'long' })) : fmt(s, { day: 'numeric', month: 'short', ...(s.slice(0, 4) !== today().slice(0, 4) && { year: 'numeric' }) }); };
 const nf = (n, d = 1) => new Intl.NumberFormat('da-DK', { maximumFractionDigits: d }).format(n);
-const dur = s => { const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? `${h} t ${m} min` : `${m} min`; };
+const dur = s => { const t = Math.round(s / 60), h = Math.floor(t / 60); return h ? `${h} t${t % 60 ? ` ${t % 60} min` : ''}` : `${t} min`; };
 const clock = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}:${p2(m)}:${p2(s % 60)}` : `${m}:${p2(s % 60)}`; };
 
 // --- lager: hver ting er sit eget dokument i brugerens private del af databasen ---
-const COLS = ['folders', 'pages', 'events', 'tasks', 'goals', 'recipes', 'plan', 'shop', 'workouts', 'ics', 'settings'];
+// Dine sider, opgaver, opskrifter m.m. fra før ligger stadig urørt i databasen; de læses bare ikke.
+const COLS = ['goals', 'workouts', 'settings'];
 const S = Object.fromEntries(COLS.map(c => [c, new Map()]));
-const U = { view: 'hjem', arg: '', calMode: 'maaned', calDay: today(), hide: {}, taskArea: '', week: monday(today()), done: false, ready: false };
+const U = { view: 'hjem', arg: '', sport: '', ready: false };
 const Store = { mode: 'wait', base: '', db: null, pend: new Map(), busy: new Set() };
 const list = c => [...S[c]].map(([id, d]) => ({ id, ...d }));
-const conf = () => S.settings.get('main') || {};
 
 function put(c, id, d) { const { id: _, ...v } = d; S[c].set(id, v); queue(c, id, v); later(); return id; }
 function patch(c, id, d) { put(c, id, { ...S[c].get(id), ...d }); }
@@ -96,9 +94,8 @@ function later() { if (!tick) tick = setTimeout(() => { tick = 0; render(); }, 3
 function render() {
   if (!U.ready) return;
   const v = $('#view');
-  if (U.view === 'side' && $('#ed')?.dataset.id === U.arg && editorKeep()) return;
   const keep = {}, f = document.activeElement, foc = v.contains(f) && f.id ? [f.id, f.selectionStart, f.selectionEnd] : null;
-  v.querySelectorAll('input[id],textarea[id]').forEach(e => { if (e.id !== 'ptitle') keep[e.id] = e.value; });
+  v.querySelectorAll('input[id],textarea[id]').forEach(e => { keep[e.id] = e.value; });
   const open = [...v.querySelectorAll('details[open][id]')].map(e => e.id), top = v.scrollTop, same = v.dataset.k === U.view + U.arg;
   v.innerHTML = (V[U.view] || V.hjem)(); v.dataset.k = U.view + U.arg;
   if (same) { for (const i in keep) { const e = document.getElementById(i); if (e) e.value = keep[i]; } open.forEach(i => { const e = document.getElementById(i); if (e) e.open = true; }); }
@@ -107,26 +104,23 @@ function render() {
   if (same && foc) { const e = document.getElementById(foc[0]); if (e) { e.focus({ preventScroll: true }); try { e.setSelectionRange(foc[1], foc[2]); } catch { } } }
   drawNav();
 }
-const NAV = [['hjem', 'Hjem'], ['kalender', 'Kalender'], ['opgaver', 'Opgaver'], ['filer', 'Filer'], ['maal', 'Mål'], ['traening', 'Træning'], ['mad', 'Mad']];
 // Tre faner i en flydende kapsel nederst. Siderne i den valgte fane vises i en mindre kapsel øverst.
-const TABS = [['overblik', 'Overblik', 'hjem', ['hjem', 'kalender', 'opgaver']], ['mapper', 'Mapper', 'filer', ['filer']], ['sundhed', 'Sundhed', 'traening', ['traening', 'mad', 'maal']]];
+const TABS = [['Overblik', 'hjem', [['hjem', 'I dag'], ['plan', 'Plan'], ['maal', 'Mål']]], ['Træning', 'traening', [['pas', 'Alle pas'], ['udvikling', 'Udvikling'], ['rekorder', 'Rekorder']]], ['Form', 'puls', [['parathed', 'Parathed'], ['belastning', 'Belastning'], ['sovn', 'Søvn og HRV']]]];
+const NAV = TABS.flatMap(t => t[2]);
 const last = {}; // hver fane husker sin seneste side
 function drawNav() {
-  const files = ['side', 'mappe', 'filer'].includes(U.view), fid = U.view === 'mappe' ? U.arg : U.view === 'side' ? S.pages.get(U.arg)?.folder : '', root = fid ? pathOf(fid)[0]?.id : '';
-  const cur = files ? (root ? 'mappe-' + root : 'filer') : U.view, tab = files ? TABS[1] : TABS.find(t => t[3].includes(U.view)), names = { ...Object.fromEntries(NAV), filer: 'Alle filer' };
+  const cur = U.view === 'et' ? 'pas' : U.view, tab = TABS.find(t => t[2].some(x => x[0] === cur));
   if (tab) last[tab[0]] = cur;
-  const to = t => { const h = last[t[0]]; return h && (!h.startsWith('mappe-') || S.folders.has(h.slice(6))) && t !== tab ? h : t[3][0]; };
   const a = (h, n, i, on) => `<a href="#${h}" ${on ? `class="on" aria-current="${on}"` : ''}>${i}<span>${esc(n)}</span></a>`;
   const set = (el, html) => { if (el._h === html) return; const f = el.contains(document.activeElement) ? [...el.children].indexOf(document.activeElement) : -1, x = el.scrollLeft; el.innerHTML = el._h = html; el.scrollLeft = x; if (f >= 0) el.children[f]?.focus({ preventScroll: true }); const o = el.querySelector('.on'); if (o && (o.offsetLeft < el.scrollLeft || o.offsetLeft + o.offsetWidth > el.scrollLeft + el.clientWidth)) el.scrollLeft = o.offsetLeft - 40; };
-  set($('#nav'), TABS.map(t => a(to(t), t[1], ic(t[2]), t === tab && 'true')).join(''));
+  set($('#nav'), TABS.map(t => a(t !== tab && last[t[0]] || t[2][0][0], t[0], ic(t[1]), t === tab && 'true')).join(''));
   $('#sub').hidden = !tab;
-  if (tab) set($('#sub'), tab[3].map(k => a(k, names[k], ic(k), k === cur && 'page')).join('') + (tab === TABS[1] ? kids('').map(x => a('mappe-' + x.id, x.name, areaCls(x.area) ? `<i class="dot ${x.area}" aria-hidden="true"></i>` : ic('filer'), cur === 'mappe-' + x.id && 'page')).join('') : ''));
+  if (tab) set($('#sub'), tab[2].map(([k, n]) => a(k, n, ic(k), k === cur && 'page')).join(''));
   $('#src').classList.toggle('on', U.view === 'kilder');
 }
 function route() {
-  const h = location.hash.slice(1), m = /^(side|mappe)-([a-z0-9]+)$/.exec(h);
-  if (U.view === 'side') saveEditor(true);
-  [U.view, U.arg] = m ? [m[1], m[2]] : V[h] && h !== 'side' && h !== 'mappe' ? [h, ''] : ['hjem', ''];
+  const h = location.hash.slice(1), m = /^pas-([a-z0-9]+)$/.exec(h);
+  [U.view, U.arg] = m ? ['et', m[1]] : V[h] && h !== 'et' ? [h, ''] : ['hjem', ''];
   render();
 }
 const goto = h => { if (location.hash.slice(1) === h) route(); else location.hash = h; };
@@ -170,32 +164,10 @@ function saveForm() {
   if (F.save) F.save(v, id, c); else { put(F.col, id || uid(), { ...(id ? S[F.col].get(id) : { ...F.make?.(), at: Date.now() }), ...v }); toast('Gemt'); }
 }
 
-// --- opgaver ---
-Forms.task = {
-  title: id => id ? 'Ret opgave' : 'Ny opgave', col: 'tasks', make: () => ({ area: 'arbejde', prio: '2', done: false }),
-  fields: () => [['title', 'Opgave', 'text', { req: 1 }], [['due', 'Dato', 'date'], ['time', 'Tidspunkt', 'time']], [['area', 'Område', 'select', { opts: areaOpts }], ['prio', 'Prioritet', 'select', { opts: [['1', 'Høj'], ['2', 'Normal'], ['3', 'Lav']] }]], ['note', 'Note', 'area', { rows: 3 }]]
-};
-const chk = (act, id, on, l = 'Færdig') => `<button class="chk ${on ? 'on' : ''}" data-act="${act}" data-id="${esc(id)}" role="checkbox" aria-checked="${!!on}" aria-label="${esc(l)}"><i>${ic('ok')}</i></button>`;
-const taskRow = t => `<li class="it ${t.done ? 'done' : ''} ${areaCls(t.area)}">${chk('taskdone', t.id, t.done, 'Færdig: ' + t.title)}<button class="t" data-act="edit" data-k="task" data-id="${t.id}">${esc(t.title)}<small>${[t.due && `<span class="${!t.done && t.due < today() ? 'warn' : ''}">${when(t.due)}${t.time ? ' kl. ' + esc(t.time) : ''}</span>`, areaName(t.area), t.prio === '1' && 'Høj prioritet'].filter(Boolean).join(' · ')}</small></button><span class="dot"></span></li>`;
-const byDue = (a, b) => (a.due || '9').localeCompare(b.due || '9') || (a.time || '99').localeCompare(b.time || '99') || a.prio - b.prio;
-V.opgaver = () => {
-  const all = list('tasks').filter(t => !U.taskArea || t.area === U.taskArea).sort(byDue), n = today(), o = all.filter(t => !t.done);
-  const g = [['Overskredet', o.filter(t => t.due && t.due < n)], ['I dag', o.filter(t => t.due === n)], ['Kommende', o.filter(t => t.due > n)], ['Uden dato', o.filter(t => !t.due)]];
-  const fin = all.filter(t => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 50);
-  return `<div class="head"><h1>Opgaver</h1><button class="b pri" data-act="new" data-k="task">${ic('plus')}Ny opgave</button></div>
-  <div class="box" style="margin-bottom:18px"><form class="row" data-form="quicktask" style="margin-bottom:14px"><input class="f" id="qt" style="flex:1 1 220px;margin:0" placeholder="Hurtig opgave til i dag" aria-label="Hurtig opgave"><button class="b">Tilføj</button></form>
-  <div class="chips">${[['', 'Alle'], ...AREAS].map(([k, n]) => `<button data-act="taskarea" data-id="${k}" class="${k}" aria-pressed="${U.taskArea === k}">${k ? '<span class="dot"></span>' : ''}${n}</button>`).join('')}</div></div>
-  ${o.length ? `<div class="goals">${g.filter(x => x[1].length).map(([t, l]) => `<section class="sec"><div class="sh"><h2>${t}</h2><span class="dim num">${l.length}</span></div><ul>${l.map(taskRow).join('')}</ul></section>`).join('')}</div>` : '<p class="empty">Ingen åbne opgaver her. Skriv en ovenfor, eller bed Hugin om at lægge en plan for ugen.</p>'}
-  ${fin.length ? `<details id="fin"><summary>Færdige (${fin.length})</summary><ul>${fin.map(taskRow).join('')}</ul></details>` : ''}`;
-};
-
 // --- handlinger (delegeret) ---
 const Act = {
   new: e => openForm(e.dataset.k, '', JSON.parse(e.dataset.ctx || '{}')), edit: e => openForm(e.dataset.k, e.dataset.id),
   dlgclose: closeDlg, dlgdel: () => { const F = Forms[D.kind], id = D.id; closeDlg(); (F.remove || (i => del(F.col, i, 'Slettet')))(id); },
-  taskdone: e => { const t = S.tasks.get(e.dataset.id); if (t) patch('tasks', e.dataset.id, { done: !t.done, doneAt: t.done ? null : Date.now() }); },
-  taskarea: e => { U.taskArea = e.dataset.id; render(); }, go: e => goto(e.dataset.id)
+  go: e => goto(e.dataset.id)
 };
-const Submit = {
-  quicktask: f => { const i = f.querySelector('input'), t = i.value.trim(); if (!t) return; i.value = ''; put('tasks', uid(), { title: t, due: today(), time: '', area: U.taskArea || 'arbejde', prio: '2', note: '', done: false, at: Date.now() }); }
-};
+const Submit = {}, Change = {};

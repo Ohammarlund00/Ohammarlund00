@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hugin</title>
-<meta name="claude:search" content="Hugin er et personligt kommandocenter på dansk: mapper og sider, kalender, opgaver, mål, træning, opskrifter og madplan samlet ét sted. Man skriver noter, planlægger dage og uger og spørger en indbygget assistent. Sort og rødt udseende med runde glasbokse, dagens næste aftale med tidslinje på forsiden og tre faner i en flydende kapsel nederst foran en rød solformørkelse over sorte fjelde. Minder om Notion som et JARVIS-panel; life OS, planner.">
+<meta name="claude:search" content="Hugin er en personlig træningsapp på dansk, der læser Garmin Connect: alle pas med kurver, zoner og omgange, planlagte pas, udvikling, rekorder, parathed, belastning, søvn, HRV og egne mål. En indbygget assistent svarer på spørgsmål om træningen. Sort og rødt udseende med runde glasbokse og tre faner i en flydende kapsel foran en rød solformørkelse over sorte fjelde. Cykling, løb, svømning, triatlon, training dashboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..100,300..700&display=swap">
 <link rel="stylesheet" href="css/hugin.css">
@@ -21,7 +21,7 @@
     <p id="sync" role="status"></p>
   </header>
   <nav id="sub" class="pill" aria-label="Sider i fanen" hidden></nav>
-  <main id="view" tabindex="-1"><p class="dim">Henter dit overblik …</p></main>
+  <main id="view" tabindex="-1"><p class="dim">Henter din træning …</p></main>
 </div>
 <nav id="nav" class="pill" aria-label="Hovedfaner"></nav>
 <aside id="chat" aria-label="Hugin" hidden>
@@ -32,13 +32,12 @@
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="tip" hidden></div>
-<input type="file" id="pick" hidden>
 <script src="js/core.js"></script>
-<script src="js/kalender.js"></script>
-<script src="js/filer.js"></script>
-<script src="js/traening.js"></script>
-<script src="js/mad.js"></script>
-<script src="js/hjem.js"></script>
+<script src="js/garmin.js"></script>
+<script src="js/maal.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/sider.js"></script>
+<script src="js/pas.js"></script>
 <script src="js/assistent.js"></script>
 <script src="js/start.js"></script>
 </body>

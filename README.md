@@ -1,26 +1,27 @@
 # Hugin
 
-Et personligt kommandocenter på dansk: filer og mapper, kalender, opgaver, mål, træning, opskrifter og madplan på én side.
+En personlig træningsapp på dansk, der viser træningsdata fra Garmin Connect: alle pas med kurver, zoner og omgange, plan, udvikling, rekorder, parathed, belastning, søvn og HRV samt egne mål.
 
 Appen er ren HTML, CSS og JavaScript uden byggetrin og udgives som et Claude-artifact. Den bruger disse funktioner derfra:
 
 | Funktion | Bruges til |
 |---|---|
-| `db` + `user` | Alt indhold, i brugerens egen private del (`data/users/<id>/lists/…`) |
-| `mcp` | Læser Garmin, Google Calendar, Microsoft 365 og athletedata (Apple Kalender) |
+| `db` + `user` | Mål og egne pas, i brugerens egen private del (`data/users/<id>/lists/…`) |
+| `mcp` | Læser Garmin (ændrer intet der) |
 | `sample` | Assistenten Hugin |
-| `assets` | Uploadede filer og billeder |
 | `dictation`, `tts` | Tale til og fra Hugin, hvor det understøttes |
 
 Åbnes `index.html` uden for Claude, gemmes alt kun i browseren, og assistent og forbindelser er slået fra.
 
-- `js/core.js` datalager, navigation, dialoger, opgaver
-- `js/kalender.js` kalender, eksterne kilder, .ics-import
-- `js/filer.js` mapper og blokeditor
-- `js/traening.js` Garmin, mål, træning
-- `js/mad.js` opskrifter, madplan, indkøbsliste
-- `js/hjem.js` forsiden
+- `js/core.js` datalager, navigation, dialoger
+- `js/garmin.js` alle opslag i Garmin (`Q`) og egne pas
+- `js/maal.js` mål
+- `js/graf.js` grafer
+- `js/sider.js` siderne under Overblik, Træning og Form
+- `js/pas.js` ét pas og trinene i et planlagt pas
 - `js/assistent.js` assistent og søgning
 - `js/start.js` opstart
+
+`arkiv/` rummer kalender, filer, mad og de gamle sider fra dengang, Hugin var en alt i ét-app. De indlæses ikke, men data fra dem ligger stadig i databasen.
 
 Baggrundsfotoet `img/foto.jpg` er ikke med i repoet. Uden det vises den tegnede baggrund `img/baggrund.svg`.
