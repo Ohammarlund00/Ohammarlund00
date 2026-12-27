@@ -22,3 +22,5 @@ Appen er ren HTML, CSS og JavaScript uden byggetrin og udgives som et Claude-art
 - `js/hjem.js` forsiden
 - `js/assistent.js` assistent og søgning
 - `js/start.js` opstart
+
+Baggrundsfotoet `img/foto.jpg` er ikke med i repoet. Uden det vises den tegnede baggrund `img/baggrund.svg`.

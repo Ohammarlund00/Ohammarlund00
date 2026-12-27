@@ -4,9 +4,9 @@ const arc = (r, a, b) => { const [x, y] = pol(r, a), [p, q] = pol(r, b); return 
 function dial(ev) {
   const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), timed = lanes(ev.filter(e => e.s != null)), [hx, hy] = pol(172, m), [ix, iy] = pol(112, m);
   return `<div class="dial"><svg class="d" viewBox="0 0 400 400" role="group" aria-label="Døgnskive med dagens planer">
-  <defs><radialGradient id="glo"><stop offset="0" stop-color="#7a1119" stop-opacity=".75"/><stop offset=".62" stop-color="#2a0a0d" stop-opacity=".5"/><stop offset="1" stop-color="#070708" stop-opacity="0"/></radialGradient></defs>
+  <defs><radialGradient id="glo"><stop offset="0" stop-color="#5d0e11" stop-opacity=".75"/><stop offset=".62" stop-color="#220a0b" stop-opacity=".5"/><stop offset="1" stop-color="#080406" stop-opacity="0"/></radialGradient></defs>
   <circle class="dt" cx="200" cy="200" r="186"/><circle cx="200" cy="200" r="200" fill="url(#glo)"/>
-  <path d="${arc(150, 0, m || 1)}" fill="none" stroke="#3d0f14" stroke-width="44"/>
+  <path d="${arc(150, 0, m || 1)}" fill="none" stroke="#520d10" stroke-width="44"/>
   <g stroke="#8a4148">${Array.from({ length: 96 }, (_, i) => { const [a, b] = pol(174, i * 15), [c, d] = pol(i % 4 ? 178 : 184, i * 15); return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke-width="${i % 4 ? .7 : 1.6}"/>`; }).join('')}</g>
   ${[0, 3, 6, 9, 12, 15, 18, 21].map(h => { const [x, y] = pol(194, h * 60); return `<text x="${x}" y="${y}">${p2(h)}</text>`; }).join('')}
   <circle cx="200" cy="200" r="172" fill="none" stroke="#4a2026"/><circle cx="200" cy="200" r="128" fill="none" stroke="#4a2026"/>
