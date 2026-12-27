@@ -183,8 +183,8 @@ V.opgaver = () => {
   const g = [['Overskredet', o.filter(t => t.due && t.due < n)], ['I dag', o.filter(t => t.due === n)], ['Kommende', o.filter(t => t.due > n)], ['Uden dato', o.filter(t => !t.due)]];
   const fin = all.filter(t => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 50);
   return `<div class="head"><h1>Opgaver</h1><button class="b pri" data-act="new" data-k="task">${ic('plus')}Ny opgave</button></div>
-  <form class="row" data-form="quicktask" style="margin-bottom:14px"><input class="f" id="qt" style="flex:1 1 220px;margin:0" placeholder="Hurtig opgave til i dag" aria-label="Hurtig opgave"><button class="b">Tilføj</button></form>
-  <div class="chips" style="margin-bottom:22px">${[['', 'Alle'], ...AREAS].map(([k, n]) => `<button data-act="taskarea" data-id="${k}" class="${k}" aria-pressed="${U.taskArea === k}">${k ? '<span class="dot"></span>' : ''}${n}</button>`).join('')}</div>
+  <div class="box" style="margin-bottom:18px"><form class="row" data-form="quicktask" style="margin-bottom:14px"><input class="f" id="qt" style="flex:1 1 220px;margin:0" placeholder="Hurtig opgave til i dag" aria-label="Hurtig opgave"><button class="b">Tilføj</button></form>
+  <div class="chips">${[['', 'Alle'], ...AREAS].map(([k, n]) => `<button data-act="taskarea" data-id="${k}" class="${k}" aria-pressed="${U.taskArea === k}">${k ? '<span class="dot"></span>' : ''}${n}</button>`).join('')}</div></div>
   ${o.length ? `<div class="goals">${g.filter(x => x[1].length).map(([t, l]) => `<section class="sec"><div class="sh"><h2>${t}</h2><span class="dim num">${l.length}</span></div><ul>${l.map(taskRow).join('')}</ul></section>`).join('')}</div>` : '<p class="empty">Ingen åbne opgaver her. Skriv en ovenfor, eller bed Hugin om at lægge en plan for ugen.</p>'}
   ${fin.length ? `<details id="fin"><summary>Færdige (${fin.length})</summary><ul>${fin.map(taskRow).join('')}</ul></details>` : ''}`;
 };

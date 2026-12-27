@@ -41,7 +41,7 @@ V.kalender = () => {
   loadExt(add(monday(d.slice(0, 8) + '01'), -7), add(d.slice(0, 8) + '01', 52));
   const errs = Object.keys(SRC).filter(k => conf()['src_' + k] && EXT[k]?.st === 'err');
   return `<div class="head"><h1>${title}</h1><span class="stepr"><button class="ib" data-act="calmove" data-id="-1" aria-label="Forrige">${ic('v')}</button><button class="b" data-act="calmove" data-id="0">I dag</button><button class="ib" data-act="calmove" data-id="1" aria-label="Næste">${ic('h')}</button></span><button class="b pri" data-act="new" data-k="event" data-ctx='{"date":"${d}"}'>${ic('plus')}Ny</button></div>
-  <div class="row" style="margin-bottom:18px"><div class="chips">${[['maaned', 'Måned'], ['uge', 'Uge'], ['liste', 'Liste']].map(([k, n]) => `<button data-act="calmode" data-id="${k}" aria-pressed="${m === k}">${n}</button>`).join('')}</div><span class="sp"></span><div class="chips">${AREAS.map(([k, n]) => `<button class="${k}" data-act="calhide" data-id="${k}" aria-pressed="${!U.hide[k]}"><span class="dot"></span>${n}</button>`).join('')}</div></div>
+  <div class="row" style="margin-bottom:18px"><div class="chips seg">${[['maaned', 'Måned'], ['uge', 'Uge'], ['liste', 'Liste']].map(([k, n]) => `<button data-act="calmode" data-id="${k}" aria-pressed="${m === k}">${n}</button>`).join('')}</div><span class="sp"></span><div class="chips">${AREAS.map(([k, n]) => `<button class="${k}" data-act="calhide" data-id="${k}" aria-pressed="${!U.hide[k]}"><span class="dot"></span>${n}</button>`).join('')}</div></div>
   ${errs.map(k => `<p class="warn" style="margin-bottom:12px">${SRC[k].n}: ${esc(EXT[k].msg)} <a href="#kilder" style="color:inherit">Se kilder</a></p>`).join('')}
   ${m === 'uge' ? week(d) : m === 'liste' ? agList(d, 30) : month(d)}`;
 };
@@ -50,7 +50,7 @@ function month(sel) {
   const by = {}; for (const e of agenda(a, add(a, n - 1))) (by[e.d] ||= []).push(e);
   const cells = Array.from({ length: n }, (_, i) => { const d = add(a, i), l = by[d] || []; return `<div class="day ${d.slice(0, 7) !== sel.slice(0, 7) ? 'out' : ''} ${d === today() ? 'today' : ''} ${d === sel ? 'sel' : ''}" data-act="calday" data-id="${d}"><button class="n num" data-act="calday" data-id="${d}" aria-label="${fmt(d, { day: 'numeric', month: 'long' })}, ${l.length} ting">${+d.slice(8)}</button>${l.slice(0, 3).map(evChip).join('')}${l.length > 3 ? `<small class="more dim" style="font-size:13px;padding-inline-start:6px">${l.length - 3} mere</small>` : ''}<span class="dots">${l.slice(0, 4).map(e => `<span class="dot ${areaCls(e.area)}"></span>`).join('')}</span></div>`; });
   const dl = by[sel] || [];
-  return `<div class="cal">${WD.map(w => `<div class="wd">${w}</div>`).join('')}${cells.join('')}</div><section class="sec" style="margin-top:28px"><div class="sh"><h2>${cap(fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2><button class="ib" data-act="new" data-k="event" data-ctx='{"date":"${sel}"}' aria-label="Ny begivenhed denne dag">${ic('plus')}</button></div>${dl.length ? `<ul>${dl.map(evRow).join('')}</ul>` : '<p class="dim">Ingen planer denne dag.</p>'}</section>`;
+  return `<div class="cal">${WD.map(w => `<div class="wd">${w}</div>`).join('')}${cells.join('')}</div><section class="sec" style="margin-top:18px"><div class="sh"><h2>${cap(fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2><button class="ib" data-act="new" data-k="event" data-ctx='{"date":"${sel}"}' aria-label="Ny begivenhed denne dag">${ic('plus')}</button></div>${dl.length ? `<ul>${dl.map(evRow).join('')}</ul>` : '<p class="dim">Ingen planer denne dag.</p>'}</section>`;
 }
 function lanes(l) { // overlappende tider side om side
   const out = []; let grp = [], end = -1;
@@ -67,7 +67,7 @@ function week(sel) {
 }
 function agList(from, n) {
   const by = {}; for (const e of agenda(from, add(from, n))) (by[e.d] ||= []).push(e);
-  const k = Object.keys(by); return k.length ? k.map(d => `<div class="agday ${d === today() ? 'today' : ''}"><h3>${when(d)}</h3><ul>${by[d].map(evRow).join('')}</ul></div>`).join('') : '<p class="empty">Ingen planer de næste 30 dage.</p>';
+  const k = Object.keys(by); return k.length ? '<div class="box">' + k.map(d => `<div class="agday ${d === today() ? 'today' : ''}"><h3>${when(d)}</h3><ul>${by[d].map(evRow).join('')}</ul></div>`).join('') + '</div>' : '<p class="empty">Ingen planer de næste 30 dage.</p>';
 }
 Object.assign(Act, {
   calmode: e => { U.calMode = e.dataset.id; render(); }, calhide: e => { U.hide[e.dataset.id] = !U.hide[e.dataset.id]; render(); },
