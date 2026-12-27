@@ -51,7 +51,7 @@ const plain = n => [...n.childNodes].map(c => c.nodeType === 3 ? c.data : c.node
 const read = el => plain(el).replace(/\u00a0/g, ' ').replace(/\n$/, '');
 V.side = () => {
   const p = S.pages.get(U.arg);
-  if (!p) return `<p class="empty">Siden findes ikke længere. <a href="#filer" style="color:var(--ice)">Gå til filer</a></p>`;
+  if (!p) return `<p class="empty">Siden findes ikke længere. <a href="#filer" style="color:var(--red)">Gå til filer</a></p>`;
   B = (p.blocks?.length ? p.blocks : [{ t: 'p', x: '' }]).map(b => ({ ...b })); edStamp = p.upd;
   return `<div class="files">${tree(p.folder, U.arg)}<div><div class="row">${crumb(p.folder)}<span class="sp"></span><button class="ib" data-act="movepage" data-id="${U.arg}" aria-label="Flyt siden">${ic('filer')}</button><button class="ib" data-act="delpage" data-id="${U.arg}" aria-label="Slet siden">${ic('slet')}</button></div><textarea id="ptitle" rows="1" placeholder="Uden titel" aria-label="Titel">${esc(p.title)}</textarea><div id="ed" data-id="${U.arg}">${blocksHtml()}</div></div></div>`;
 };

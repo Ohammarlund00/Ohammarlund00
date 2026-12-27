@@ -8,7 +8,8 @@ document.addEventListener('change', e => Change[e.target.dataset.change]?.(e.tar
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#cmd').focus(); }
   if (e.target.matches?.('path[data-act]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); Act[e.target.dataset.act](e.target, e); }
-  if (e.key === 'Escape' && !$('#dlg').open && !$('#chat').hidden) Act.chatclose();
+  if (e.key === 'Escape' && NP.open && !$('#dlg').open) Act.navtoggle();
+  else if (e.key === 'Escape' && !$('#dlg').open && !$('#chat').hidden) Act.chatclose();
 });
 $('#dlg').addEventListener('close', () => { D = null; });
 const tipAt = e => { const b = e.target.closest?.('[data-tip]'), t = $('#tip'); t.hidden = !b; if (!b) return; t.textContent = b.dataset.tip; const r = e.type === 'focusin' ? b.getBoundingClientRect() : null, x = r ? r.left : e.clientX, y = r ? r.top : e.clientY; t.style.left = Math.max(8, Math.min(x + 12, innerWidth - t.offsetWidth - 8)) + 'px'; t.style.top = Math.max(8, y - t.offsetHeight - 10) + 'px'; };
