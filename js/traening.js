@@ -1,0 +1,69 @@
+// Garmin-data, mål og træningsoverblik.
+const G = {}; try { Object.assign(G, JSON.parse(localStorage.getItem('hugin:garmin') || '{}')); } catch { }
+delete G.err;
+let gOff = [];
+function loadGarmin() {
+  if (!mcp) return; gOff.forEach(f => f()); gOff = []; delete G.err;
+  const n = today(), w = (k, tool, input, map) => gOff.push(mcp.watchTool('Garmin', tool, input, ev => {
+    if (ev.type === 'data') { const p = payloads(ev.result), v = p.length === 1 ? p[0] : p; try { G[k] = map(v); } catch { return; } G.at = Date.now(); if (k === 'acts') delete G.err; try { const { err, ...c } = G; localStorage.setItem('hugin:garmin', JSON.stringify(c)); } catch { } }
+    else if (k === 'acts' || !G.acts) { G.err = mcpMsg(ev.error); if (['needs_reauth', 'server_not_connected', 'blocked_by_policy', 'approval_required'].includes(ev.error?.code)) delete G[k]; }
+    later();
+  }, { cache: { staleTime: 600000 } }));
+  const slim = a => ({ id: a.id, name: a.name, type: a.type || '', start: a.start_time || '', dist: a.distance_meters || 0, sec: a.duration_seconds || 0, hr: a.avg_hr_bpm, kcal: a.calories });
+  w('acts', 'get_activities_by_date', { start_date: add(monday(n), -77), end_date: n, page_size: 200 }, v => (v.activities || []).map(slim));
+  w('ready', 'get_training_readiness', { date: n }, v => [].concat(v).filter(x => x.score != null).sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0] || null);
+  w('sleep', 'get_sleep_summary', { date: n }, v => v.sleep_seconds ? { ...v, date: n } : null);
+  w('stat', 'get_training_status', { date: n }, v => v);
+  w('race', 'get_race_predictions', {}, v => v.predictions || null);
+  w('sched', 'get_scheduled_workouts', { start_date: add(n, -7), end_date: add(n, 60) }, v => v.scheduled_workouts || []);
+}
+const SP = [['arbejde', 'Cykling'], ['sport', 'Løb'], ['fritid', 'Svømning'], ['mad', 'Andet']]; // genbruger de fire validerede farver
+const sportIx = t => /cycl|bik|ride/.test(t) ? 0 : /run/.test(t) ? 1 : /swim/.test(t) ? 2 : 3;
+const allActs = () => [...(G.acts || []), ...list('workouts').map(w => ({ id: w.id, own: 1, name: w.title, type: w.type, start: w.date + ' ' + (w.time || '12:00'), dist: (parseFloat(String(w.km).replace(',', '.')) || 0) * 1000, sec: (parseFloat(String(w.min).replace(',', '.')) || 0) * 60 }))].sort((a, b) => b.start.localeCompare(a.start));
+const sumActs = (from, f, k) => allActs().filter(a => a.start.slice(0, 10) >= from && f(a)).reduce((s, a) => s + a[k], 0);
+Forms.workout = { title: id => id ? 'Ret træning' : 'Log træning', col: 'workouts', make: () => ({ date: today(), type: 'strength' }), fields: () => [['title', 'Hvad trænede du?', 'text', { req: 1 }], [['date', 'Dato', 'date', { req: 1 }], ['type', 'Sport', 'select', { opts: [['strength', 'Styrke'], ['running', 'Løb'], ['cycling', 'Cykling'], ['swimming', 'Svømning'], ['other', 'Andet']] }]], [['min', 'Minutter', 'number', { req: 1 }], ['km', 'Kilometer', 'number']], ['note', 'Note', 'area', { rows: 3 }]] };
+
+// --- mål ---
+const pr = k => () => G.race?.[k]?.time_seconds, mon = () => today().slice(0, 8) + '01';
+const METR = {
+  '': ['Jeg opdaterer selv'], wk_n: ['Træninger denne uge', 'pas', () => G.acts && allActs().filter(a => a.start.slice(0, 10) >= monday(today())).length], wk_h: ['Træningstimer denne uge', 'timer', () => G.acts && sumActs(monday(today()), () => 1, 'sec') / 3600],
+  mo_run: ['Løbekilometer denne måned', 'km', () => G.acts && sumActs(mon(), a => sportIx(a.type) === 1, 'dist') / 1000], mo_bike: ['Cykeltimer denne måned', 'timer', () => G.acts && sumActs(mon(), a => sportIx(a.type) === 0, 'sec') / 3600], mo_swim: ['Svømmekilometer denne måned', 'km', () => G.acts && sumActs(mon(), a => sportIx(a.type) === 2, 'dist') / 1000],
+  vo2: ['VO2max, løb', '', () => G.stat?.vo2_max_precise], p5: ['Forventet tid på 5 km', 'tid', pr('5K')], p10: ['Forventet tid på 10 km', 'tid', pr('10K')], ph: ['Forventet tid på halvmaraton', 'tid', pr('half_marathon')], pm: ['Forventet tid på maraton', 'tid', pr('marathon')]
+};
+const pnum = s => { s = String(s ?? '').trim(); if (/^\d+(:\d{1,2}){1,2}$/.test(s)) return s.split(':').reduce((a, b) => a * 60 + +b, 0); const n = parseFloat(s.replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? null : n; };
+const isTime = g => METR[g.src]?.[1] === 'tid' || /:/.test(g.target || '');
+const gnow = g => { const v = METR[g.src]?.[2]?.(); return v != null && v !== undefined && v !== false ? v : pnum(g.now) ?? pnum(g.from) ?? 0; };
+const gpct = g => { const a = pnum(g.from) ?? 0, t = pnum(g.target), n = gnow(g); return t == null || t === a ? (n === t ? 100 : 0) : Math.max(0, Math.min(100, (n - a) / (t - a) * 100)); };
+const gval = (g, v) => isTime(g) ? clock(v) : nf(v);
+Forms.goal = {
+  title: id => id ? 'Ret mål' : 'Nyt mål', col: 'goals', make: () => ({ area: 'sport', from: '0', now: '', src: '' }),
+  fields: () => [['title', 'Mål', 'text', { req: 1, ph: 'Løb 5 km under 21 minutter' }], [['area', 'Område', 'select', { opts: areaOpts }], ['due', 'Deadline', 'date']], ['src', 'Målt på', 'select', { opts: Object.entries(METR).map(([k, m]) => [k, m[0]]) }], [['from', 'Udgangspunkt', 'text', { ph: '0 eller 22:24' }], ['now', 'Nu', 'text'], ['target', 'Slutmål', 'text', { req: 1, ph: '100 eller 21:00' }], ['unit', 'Enhed', 'text', { ph: 'km, kr., bøger' }]], ['note', 'Hvorfor og hvordan', 'area', { rows: 3 }]],
+  check: v => pnum(v.target) == null ? 'Skriv slutmålet som et tal eller en tid, fx 100 eller 21:00.' : '',
+  save: (v, id) => { if (v.src) { v.unit = METR[v.src][1] === 'tid' ? '' : METR[v.src][1]; const n = METR[v.src][2](); if (!id && METR[v.src][1] === 'tid' && n && !pnum(v.from)) v.from = clock(n); if (!id && v.src === 'vo2' && n && !pnum(v.from)) v.from = String(n); } put('goals', id || uid(), { ...(id ? S.goals.get(id) : { at: Date.now() }), ...v }); toast('Målet er gemt'); }
+};
+Forms.gnow = { title: (_, c) => c.t, make: () => ({}), ok: 'Opdatér', fields: () => [['now', 'Hvor er du nu?', 'text', { req: 1 }]], check: v => pnum(v.now) == null ? 'Skriv et tal eller en tid.' : '', save: (v, _, c) => { patch('goals', c.gid, { now: v.now }); toast('Opdateret'); } };
+const goalCard = g => { const p = gpct(g), t = pnum(g.target); return `<section class="sec goal ${areaCls(g.area)}"><div class="sh"><h2>${esc(g.title)}</h2><button class="ib" data-act="edit" data-k="goal" data-id="${g.id}" aria-label="Ret ${esc(g.title)}">${ic('ret')}</button></div><p class="big num">${gval(g, gnow(g))} <small>af ${gval(g, t)} ${esc(g.unit || '')}</small></p><div class="meter" role="img" aria-label="${nf(p, 0)} procent"><i style="width:${p}%"></i></div><p class="dim">${p >= 100 ? '<span style="color:var(--ice)">Nået</span>' : nf(p, 0) + ' % af vejen'}${g.due ? `, ${diff(today(), g.due) < 0 ? '<span class="warn">deadline overskredet</span>' : diff(today(), g.due) + ' dage tilbage'}` : ''}</p>${g.note ? `<p class="dim" style="margin-top:6px">${esc(g.note)}</p>` : ''}<div class="row" style="margin-top:12px">${g.src ? `<span class="dim" style="font-size:14px">Følger ${esc(METR[g.src]?.[0].toLowerCase() || '')}</span>` : `<button class="b" data-act="new" data-k="gnow" data-ctx="${esc(JSON.stringify({ gid: g.id, t: g.title, now: g.now }))}">Opdatér</button>`}</div></section>`; };
+const goalsSorted = () => list('goals').sort((a, b) => (gpct(a) >= 100) - (gpct(b) >= 100) || (a.due || '9').localeCompare(b.due || '9'));
+V.maal = () => `<div class="head"><h1>Mål</h1><button class="b pri" data-act="new" data-k="goal">${ic('plus')}Nyt mål</button></div>${S.goals.size ? `<div class="goals">${goalsSorted().map(goalCard).join('')}</div>` : `<div class="empty"><p>Du har ingen mål endnu. Et mål kan følge dine Garmin-tal automatisk, eller du kan selv opdatere det.</p>${[['p5', 'Hurtigere på 5 km', '21:00', 'sport'], ['wk_n', 'Træn fast hver uge', '5', 'sport']].map(([s, t, x, a]) => `<button class="b" data-act="new" data-k="goal" data-ctx="${esc(JSON.stringify({ src: s, title: t, target: x, area: a }))}">${t}</button>`).join('')}</div>`}`;
+
+// --- træning ---
+const LV = { LOW: 'Lav', MODERATE: 'Moderat', HIGH: 'Høj', PRIME: 'Top', POOR: 'Meget lav' };
+const TS = { PRODUCTIVE: 'Produktiv', MAINTAINING: 'Vedligeholder', RECOVERY: 'Restituerer', PEAKING: 'I topform', OVERREACHING: 'Overbelastet', UNPRODUCTIVE: 'Uproduktiv', DETRAINING: 'Mister form', STRAINED: 'Belastet', PAUSED: 'På pause' };
+const tstat = () => TS[(G.stat?.training_status_feedback || '').split('_')[0]];
+function gauge(v, l) { const a = i => { const t = (-220 + 260 * i) * Math.PI / 180; return [Math.cos(t), Math.sin(t)]; }; return `<svg class="gauge" viewBox="0 0 300 235" style="width:100%;display:block" role="img" aria-label="Parathed ${v ?? 'ukendt'} af 100">${Array.from({ length: 51 }, (_, i) => { const [c, s] = a(i / 50), on = v != null && i * 2 <= v; return `<line x1="${150 + 110 * c}" y1="${145 + 110 * s}" x2="${150 + (on ? 134 : 126) * c}" y2="${145 + (on ? 134 : 126) * s}" stroke="${on ? 'var(--ice)' : '#2b525a'}" stroke-width="3"/>`; }).join('')}<text class="v" x="150" y="160">${v ?? '–'}</text><text x="150" y="190">${l}</text></svg>`; }
+V.traening = () => {
+  const A = allActs(), ws = Array.from({ length: 12 }, (_, i) => add(monday(today()), (i - 11) * 7));
+  const W = ws.map(w => { const s = [0, 0, 0, 0]; A.forEach(a => { const d = a.start.slice(0, 10); if (d >= w && d <= add(w, 6)) s[sportIx(a.type)] += a.sec / 3600; }); return { w, s, t: s.reduce((x, y) => x + y) }; });
+  const mx = Math.max(1, ...W.map(x => x.t)), r = G.ready, sl = G.sleep, st = G.stat, next = agenda(today(), add(today(), 14)).filter(e => e.area === 'sport' && e.k !== 'goal');
+  const kv = (k, v) => v ? `<dt>${k}</dt><dd class="num">${v}</dd>` : '';
+  return `<div class="head"><h1>Træning</h1><button class="b" data-act="new" data-k="workout">Log træning</button><button class="b pri" data-act="new" data-k="event" data-ctx='{"area":"sport"}'>${ic('plus')}Planlæg pas</button></div>
+  ${G.err ? `<p class="warn" style="margin-bottom:18px">Garmin: ${esc(G.err)} <button data-act="garminretry" style="text-decoration:underline;min-height:44px">Prøv igen</button></p>` : ''}
+  <div class="tr"><div>${gauge(r?.score, r ? `Parathed, ${(LV[r.level] || '').toLowerCase()}` : mcp && !G.err ? 'Henter parathed …' : 'Ingen Garmin-data')}<dl class="kv num">${kv('Restitution tilbage', r?.recovery_time_hours != null && nf(r.recovery_time_hours, 0) + ' timer')}${kv('Søvn i nat', sl && dur(sl.sleep_seconds) + (sl.sleep_score ? ', score ' + sl.sleep_score : ''))}${kv('HRV i nat', sl?.avg_overnight_hrv && nf(sl.avg_overnight_hrv, 0) + ' ms')}${kv('Hvilepuls', sl?.resting_heart_rate_bpm && sl.resting_heart_rate_bpm + ' slag/min')}${kv('Status', tstat())}${kv('VO2max løb', st?.vo2_max_precise && nf(st.vo2_max_precise))}${kv('VO2max cykling', st?.cycling_vo2_max_precise && nf(st.cycling_vo2_max_precise))}</dl></div>
+  <div><section class="sec"><div class="sh"><h2>${A.length ? `${nf(W[11].t)} timer denne uge, ${nf(W[10].t)} i sidste` : 'Timer pr. uge'}</h2></div><div class="leg">${SP.map(([c, n]) => `<span><span class="dot ${c}"></span>${n}</span>`).join('')}</div>
+  <div class="bars">${W.map((x, i) => `<button data-tip="${esc(`Uge ${weekNo(x.w)}: ${nf(x.t)} timer\n` + SP.map((s, j) => x.s[j] ? `${s[1]} ${nf(x.s[j])}` : '').filter(Boolean).join('\n'))}" aria-label="Uge ${weekNo(x.w)}, ${nf(x.t)} timer">${i === 11 || x.t === mx && A.length ? `<em class="num">${nf(x.t)}</em>` : ''}${[3, 2, 1, 0].map(j => x.s[j] ? `<i class="${SP[j][0]}" style="height:${x.s[j] / mx * 86}%"></i>` : '').join('')}</button>`).join('')}</div><div class="xs num">${W.map(x => `<span>${weekNo(x.w)}</span>`).join('')}</div>
+  <details id="wtab"><summary>Vis tallene som tabel</summary><div class="scroll"><table><thead><tr><th>Uge</th>${SP.map(s => `<th>${s[1]}</th>`).join('')}<th>I alt</th></tr></thead><tbody class="num">${W.map(x => `<tr><td>${weekNo(x.w)}</td>${x.s.map(v => `<td>${nf(v)}</td>`).join('')}<td>${nf(x.t)}</td></tr>`).join('')}</tbody></table></div></details></section>
+  ${st?.load_ratio ? `<section class="sec" style="margin-top:22px"><h2>Belastningen er ${st.load_ratio > 1.3 ? 'højere end' : st.load_ratio < .8 ? 'lavere end' : 'på niveau med'} det, du er vant til</h2><div class="scale" role="img" aria-label="Forhold ${nf(st.load_ratio, 2)}, passende er 0,8 til 1,3"><i style="left:40%;width:25%"></i><b style="left:${Math.min(99, st.load_ratio / 2 * 100)}%"></b><span style="left:40%">0,8</span><span style="left:65%">1,3</span></div><p class="dim">Seneste uge ${nf(st.acute_load, 0)} mod normalt ${nf(st.chronic_load, 0)}, altså ${nf(st.load_ratio, 2)} gange. Det markerede felt er det almindeligt anbefalede område.</p></section>` : ''}</div>
+  <section class="sec"><div class="sh"><h2>Næste pas</h2></div>${next.length ? `<ul>${next.slice(0, 8).map(e => evRow(e).replace(/<time>.*?<\/time>/, `<time>${when(e.d)}</time>`)).join('')}</ul>` : '<p class="dim">Ingen pas er planlagt de næste to uger.</p>'}
+  ${G.race ? `<h3 style="margin:24px 0 8px">Garmins forventede løbstider</h3><dl class="kv">${[['5K', '5 km'], ['10K', '10 km'], ['half_marathon', 'Halvmaraton'], ['marathon', 'Maraton']].map(([k, n]) => kv(n, esc(G.race[k]?.time || ''))).join('')}</dl>` : ''}</section>
+  <section class="sec"><div class="sh"><h2>Seneste træninger</h2></div>${A.length ? `<ul>${A.slice(0, 14).map(a => `<li class="it ${SP[sportIx(a.type)][0]}"><time>${when(a.start.slice(0, 10))}</time>${a.own ? `<button class="t" data-act="edit" data-k="workout" data-id="${a.id}">` : '<span class="t">'}${esc(a.name)}<small>${[dur(a.sec), a.dist > 0 && nf(a.dist / 1000, 2) + ' km', a.dist > 500 && sportIx(a.type) === 1 && clock(a.sec / a.dist * 1000) + ' min/km', a.hr && 'puls ' + nf(a.hr, 0)].filter(Boolean).join(' · ')}</small>${a.own ? '</button>' : '</span>'}<span class="dot"></span></li>`).join('')}</ul>` : '<p class="dim">Ingen træninger endnu.</p>'}</section></div>`;
+};

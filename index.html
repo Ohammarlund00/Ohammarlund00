@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<title>Hugin</title>
+<meta name="claude:search" content="Hugin er et personligt kommandocenter på dansk: mapper og sider, kalender, opgaver, mål, træning, opskrifter og madplan samlet ét sted. Man skriver noter, planlægger dage og uger og spørger en indbygget assistent. Mørkt holografisk udseende med en døgnskive på forsiden. Minder om Notion som et JARVIS-panel; life OS, planner.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..100,300..700&display=swap">
+<link rel="stylesheet" href="css/hugin.css">
+</head>
+<body>
+<nav id="nav" aria-label="Hovedmenu"></nav>
+<div id="main">
+  <header id="bar">
+    <form id="cmdform" role="search">
+      <svg class="raven" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 15 14 7l9 1 6 5-7 1-2 7-7 6 1-7-7 3 3-7z"/><circle cx="21" cy="11" r="1.3"/></svg>
+      <input id="cmd" autocomplete="off" placeholder="Søg, eller bed Hugin om noget" aria-label="Søg, eller bed Hugin om noget">
+      <button type="button" id="mic" class="ib" data-act="mic" aria-label="Tal til Hugin" hidden></button>
+      <button class="ib" id="send" aria-label="Send til Hugin"></button>
+    </form>
+    <div id="hits" hidden></div>
+    <p id="sync" role="status"></p>
+  </header>
+  <main id="view" tabindex="-1"><p class="dim">Henter dit overblik …</p></main>
+</div>
+<aside id="chat" aria-label="Hugin" hidden>
+  <header><h2>Hugin</h2><button class="ib" id="say" data-act="mute" aria-label="Oplæsning"></button><button class="ib" id="chatx" data-act="chatclose" aria-label="Luk"></button></header>
+  <div id="log" aria-live="polite"></div>
+  <form data-form="chat"><input id="chatq" autocomplete="off" placeholder="Skriv til Hugin" aria-label="Skriv til Hugin"><button class="ib" id="chatgo" aria-label="Send"></button></form>
+</aside>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="tip" hidden></div>
+<input type="file" id="pick" hidden>
+<script src="js/core.js"></script>
+<script src="js/kalender.js"></script>
+<script src="js/filer.js"></script>
+<script src="js/traening.js"></script>
+<script src="js/mad.js"></script>
+<script src="js/hjem.js"></script>
+<script src="js/assistent.js"></script>
+<script src="js/start.js"></script>
+</body>
+</html>
