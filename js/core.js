@@ -108,28 +108,24 @@ function render() {
   drawNav();
 }
 const NAV = [['hjem', 'Hjem'], ['kalender', 'Kalender'], ['opgaver', 'Opgaver'], ['filer', 'Filer'], ['maal', 'Mål'], ['traening', 'Træning'], ['mad', 'Mad']];
-// Venstre blok: faner i grupper, der kan foldes sammen. Mapperne på øverste niveau er selv faner.
-const NAVG = [['Overblik', ['hjem', 'kalender', 'opgaver']], ['Mine mapper', ['filer']], ['Sundhed og mål', ['traening', 'mad', 'maal']], ['System', ['kilder']]];
-const small = matchMedia('(max-width:980px)');
-const NP = { fold: {}, slim: false, open: false }; try { Object.assign(NP, JSON.parse(localStorage.getItem('hugin:nav') || '{}'), { open: false }); } catch { }
-const saveNav = () => { try { localStorage.setItem('hugin:nav', JSON.stringify({ fold: NP.fold, slim: NP.slim })); } catch { } drawNav(); };
+// Tre faner i en flydende kapsel nederst. Siderne i den valgte fane vises i en mindre kapsel øverst.
+const TABS = [['overblik', 'Overblik', 'hjem', ['hjem', 'kalender', 'opgaver']], ['mapper', 'Mapper', 'filer', ['filer']], ['sundhed', 'Sundhed', 'traening', ['traening', 'mad', 'maal']]];
+const last = {}; // hver fane husker sin seneste side
 function drawNav() {
-  const inFiles = U.view === 'side' || U.view === 'mappe', fid = U.view === 'mappe' ? U.arg : U.view === 'side' ? S.pages.get(U.arg)?.folder : '', root = fid ? pathOf(fid)[0]?.id : '';
-  const cur = inFiles ? (root ? 'mappe-' + root : 'filer') : U.view, slim = small.matches ? !NP.open : NP.slim, names = Object.fromEntries([...NAV, ['kilder', 'Kilder'], ['filer', 'Alle filer']]);
-  document.body.classList.toggle('slim', slim); document.body.classList.toggle('wide', small.matches && NP.open);
-  const tab = (h, n, i) => `<a href="#${h}" title="${esc(n)}" aria-label="${esc(n)}" ${h === cur ? 'class="on" aria-current="page"' : ''}>${i}<span>${esc(n)}</span></a>`;
-  const nav = $('#nav'), y = nav.scrollTop, f = nav.contains(document.activeElement) ? document.activeElement.id : '';
-  nav.innerHTML = `<button class="top" id="navtop" data-act="navtoggle" aria-expanded="${!slim}" aria-label="${slim ? 'Vis fanenavne' : 'Skjul fanenavne'}"><svg class="raven" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 15 14 7l9 1 6 5-7 1-2 7-7 6 1-7-7 3 3-7z"/><circle cx="21" cy="11" r="1.3"/></svg><span>Hugin</span></button>` + NAVG.map(([g, t], i) => {
-    const shut = NP.fold[g] && !slim;
-    return `<div class="grp"><button class="gh" id="navg${i}" data-act="navfold" data-id="${g}" aria-expanded="${!shut}" ${slim ? 'tabindex="-1" aria-hidden="true"' : ''}><span>${g}</span>${ic('h')}</button>` + (shut ? '' : t.map(k => tab(k, names[k], ic(k))).join('') + (k => k ? kids('').map(x => tab('mappe-' + x.id, x.name, areaCls(x.area) ? `<span class="dot ${x.area}" aria-hidden="true"></span>` : ic('filer'))).join('') + `<button class="add" data-act="new" data-k="folder">${ic('plus')}<span>Ny mappe</span></button>` : '')(t[0] === 'filer')) + '</div>';
-  }).join('');
-  nav.scrollTop = y; if (f) document.getElementById(f)?.focus({ preventScroll: true });
+  const files = ['side', 'mappe', 'filer'].includes(U.view), fid = U.view === 'mappe' ? U.arg : U.view === 'side' ? S.pages.get(U.arg)?.folder : '', root = fid ? pathOf(fid)[0]?.id : '';
+  const cur = files ? (root ? 'mappe-' + root : 'filer') : U.view, tab = files ? TABS[1] : TABS.find(t => t[3].includes(U.view)), names = { ...Object.fromEntries(NAV), filer: 'Alle filer' };
+  if (tab) last[tab[0]] = cur;
+  const to = t => { const h = last[t[0]]; return h && (!h.startsWith('mappe-') || S.folders.has(h.slice(6))) && t !== tab ? h : t[3][0]; };
+  const a = (h, n, i, on) => `<a href="#${h}" ${on ? `class="on" aria-current="${on}"` : ''}>${i}<span>${esc(n)}</span></a>`;
+  const set = (el, html) => { if (el._h === html) return; const f = el.contains(document.activeElement) ? [...el.children].indexOf(document.activeElement) : -1, x = el.scrollLeft; el.innerHTML = el._h = html; el.scrollLeft = x; if (f >= 0) el.children[f]?.focus({ preventScroll: true }); const o = el.querySelector('.on'); if (o && (o.offsetLeft < el.scrollLeft || o.offsetLeft + o.offsetWidth > el.scrollLeft + el.clientWidth)) el.scrollLeft = o.offsetLeft - 40; };
+  set($('#nav'), TABS.map(t => a(to(t), t[1], ic(t[2]), t === tab && 'true')).join(''));
+  $('#sub').hidden = !tab;
+  if (tab) set($('#sub'), tab[3].map(k => a(k, names[k], ic(k), k === cur && 'page')).join('') + (tab === TABS[1] ? kids('').map(x => a('mappe-' + x.id, x.name, areaCls(x.area) ? `<i class="dot ${x.area}" aria-hidden="true"></i>` : ic('filer'), cur === 'mappe-' + x.id && 'page')).join('') : ''));
+  $('#src').classList.toggle('on', U.view === 'kilder');
 }
-small.addEventListener('change', () => { NP.open = false; drawNav(); });
 function route() {
   const h = location.hash.slice(1), m = /^(side|mappe)-([a-z0-9]+)$/.exec(h);
   if (U.view === 'side') saveEditor(true);
-  NP.open = false;
   [U.view, U.arg] = m ? [m[1], m[2]] : V[h] && h !== 'side' && h !== 'mappe' ? [h, ''] : ['hjem', ''];
   render();
 }
@@ -195,8 +191,6 @@ V.opgaver = () => {
 
 // --- handlinger (delegeret) ---
 const Act = {
-  navtoggle: () => { if (small.matches) { NP.open = !NP.open; drawNav(); } else { NP.slim = !NP.slim; saveNav(); } },
-  navfold: e => { NP.fold[e.dataset.id] = !NP.fold[e.dataset.id]; saveNav(); },
   new: e => openForm(e.dataset.k, '', JSON.parse(e.dataset.ctx || '{}')), edit: e => openForm(e.dataset.k, e.dataset.id),
   dlgclose: closeDlg, dlgdel: () => { const F = Forms[D.kind], id = D.id; closeDlg(); (F.remove || (i => del(F.col, i, 'Slettet')))(id); },
   taskdone: e => { const t = S.tasks.get(e.dataset.id); if (t) patch('tasks', e.dataset.id, { done: !t.done, doneAt: t.done ? null : Date.now() }); },

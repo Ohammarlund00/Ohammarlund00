@@ -8,8 +8,7 @@ document.addEventListener('change', e => Change[e.target.dataset.change]?.(e.tar
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#cmd').focus(); }
   if (e.target.matches?.('path[data-act]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); Act[e.target.dataset.act](e.target, e); }
-  if (e.key === 'Escape' && NP.open && !$('#dlg').open) Act.navtoggle();
-  else if (e.key === 'Escape' && !$('#dlg').open && !$('#chat').hidden) Act.chatclose();
+  if (e.key === 'Escape' && !$('#dlg').open && !$('#chat').hidden) Act.chatclose();
 });
 $('#dlg').addEventListener('close', () => { D = null; });
 const tipAt = e => { const b = e.target.closest?.('[data-tip]'), t = $('#tip'); t.hidden = !b; if (!b) return; t.textContent = b.dataset.tip; const r = e.type === 'focusin' ? b.getBoundingClientRect() : null, x = r ? r.left : e.clientX, y = r ? r.top : e.clientY; t.style.left = Math.max(8, Math.min(x + 12, innerWidth - t.offsetWidth - 8)) + 'px'; t.style.top = Math.max(8, y - t.offsetHeight - 10) + 'px'; };
@@ -20,7 +19,7 @@ let lastDay = today();
 setInterval(() => { if (lastDay !== today()) { lastDay = today(); U.calDay = lastDay; loadGarmin(); } if (U.view === 'hjem' && !document.hidden && U.ready && !$('#dlg').open) render(); }, 30000);
 
 async function start(prev) {
-  drawNav(); await connect(); U.ready = true;
+  $('#src').innerHTML = ic('kilder'); drawNav(); await connect(); U.ready = true;
   if (prev?.u) for (const k of ['calMode', 'calDay', 'week', 'taskArea', 'hide']) if (prev.u[k] !== undefined) U[k] = prev.u[k];
   if (prev?.chat) chat = prev.chat.filter(m => !m.w);
   route();
